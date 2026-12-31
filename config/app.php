@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'presentation_demo' => (bool) env('PRESENTATION_DEMO', false),
 
     /*
     |--------------------------------------------------------------------------

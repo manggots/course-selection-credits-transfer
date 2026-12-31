@@ -21,6 +21,9 @@ class StaffCourseHistoryController extends Controller
 
         $query = TranscriptCourse::query()
             ->with(['transcript.student.university.rules.gradeTransferRules'])
+            ->whereHas('transcript', fn ($transcriptQuery) => $transcriptQuery->whereNotNull('confirmed_at'))
+            ->where('is_current', true)
+            ->where('duplicate_status', '!=', 'excluded')
             ->whereHas('transcript.student', function ($studentQuery) use ($filters): void {
                 if (! empty($filters['university_id'])) {
                     $studentQuery->where('university_id', $filters['university_id']);
@@ -59,6 +62,7 @@ class StaffCourseHistoryController extends Controller
             'backRoute' => $request->user()->role === 'student_advisor'
                 ? 'dashboard.student-advisor'
                 : 'dashboard.deputy-head',
+            'isDeputy' => $request->user()->role === 'deputy_head',
             'roleLabel' => $request->user()->role === 'student_advisor'
                 ? 'Student Advisor'
                 : 'Deputy Head',

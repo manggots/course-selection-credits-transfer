@@ -4,139 +4,111 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign in | Course Transfer Portal</title>
+    <title>Sign in | Academic Services</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-white font-sans text-slate-950">
-    <main class="min-h-screen lg:grid lg:grid-cols-2">
-        <section class="flex min-h-screen flex-col px-7 py-7 sm:px-12 lg:px-16 xl:px-24">
-            <a href="{{ route('login') }}" class="inline-flex w-fit items-center gap-3">
-                <span class="flex size-11 items-center justify-center rounded-xl bg-violet-700 text-sm font-extrabold text-white">CT</span>
-                <span>
-                    <span class="block text-base font-bold tracking-tight">Course Transfer</span>
-                    <span class="block text-xs text-slate-500">CS Global Class · BINUS</span>
-                </span>
-            </a>
+<body class="min-h-screen bg-[#f4faff] font-sans text-slate-950">
+    <main class="login-layout">
+        <div aria-hidden="true" class="login-background">
+            <span class="login-background__aurora"></span>
+        </div>
 
-            <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
-                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Welcome back</h1>
-                <p class="mt-2 text-sm text-slate-500">Masukkan detail akun untuk melanjutkan.</p>
+        <section class="login-form-panel flex min-h-screen flex-col px-7 py-7 sm:px-12 lg:px-12 xl:px-20">
+            <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
+                <div class="login-card-reveal relative w-full rounded-3xl border border-[#d7e8f1] bg-white p-6 sm:p-8 lg:p-10">
+                    <a href="{{ route('login') }}" class="mb-7 inline-flex w-fit items-center gap-3">
+                        <img src="{{ asset('images/binus-logo.png') }}" alt="BINUS" class="size-12 rounded-xl object-contain">
+                        <span>
+                            <span class="block text-base font-semibold tracking-tight text-slate-900">Academic Services</span>
+                            <span class="block text-xs leading-4 text-slate-500">Course Selection &amp; Credit Transfer</span>
+                        </span>
+                    </a>
 
-                @if ($errors->any())
-                    <div role="alert" class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                        {{ $errors->first() }}
-                    </div>
-                @endif
+                    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Welcome back</h1>
+                    <p class="mt-2 text-sm text-slate-500">Masukkan detail akun untuk melanjutkan.</p>
 
-                <form method="POST" action="{{ route('login.submit') }}" class="mt-8 space-y-6">
-                    @csrf
-                    <div>
-                        <label for="email" class="mb-2 block text-sm font-medium text-slate-900">Email address</label>
-                        <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus
-                            class="block w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-600 focus:ring-4 focus:ring-violet-100"
-                            placeholder="nama@email.com">
-                    </div>
-                    <div>
-                        <label for="password" class="mb-2 block text-sm font-medium text-slate-900">Password</label>
-                        <input id="password" name="password" type="password" autocomplete="current-password" required
-                            class="block w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-600 focus:ring-4 focus:ring-violet-100"
-                            placeholder="Masukkan password">
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-                            <input type="checkbox" name="remember" value="1" class="size-4 rounded border-slate-300 text-violet-700 focus:ring-violet-600">
-                            Ingat saya
-                        </label>
-                        <span class="text-xs text-slate-500">Lupa password? Hubungi administrator.</span>
-                    </div>
-                    <button type="submit" class="w-full rounded-md bg-violet-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-900 focus:outline-none focus:ring-4 focus:ring-violet-200">
-                        Sign in
-                    </button>
-                </form>
+                    @if ($errors->any())
+                        <div role="alert" class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                            {{ $errors->first() }}
+                        </div>
+                    @endif
 
-                <p class="mt-7 text-center text-xs leading-5 text-slate-500">
-                    Portal dan hak akses ditentukan otomatis berdasarkan role akun Anda.
-                </p>
+                    <form method="POST" action="{{ route('login.submit') }}" class="mt-7 space-y-5">
+                        @csrf
+                        <div>
+                            <label for="email" class="mb-2 block text-sm font-medium text-slate-900">Email address</label>
+                            <div class="relative">
+                                <svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 7 7.5 5.5L19.5 7"/>
+                                </svg>
+                                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus
+                                    class="block w-full rounded-xl border border-slate-200 bg-[#f8fbfd] py-3 pl-11 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-[#0097da] focus:bg-white focus:ring-4 focus:ring-[#0097da]/10"
+                                    placeholder="nama@email.com">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="password" class="mb-2 block text-sm font-medium text-slate-900">Password</label>
+                            <div class="relative">
+                                <svg aria-hidden="true" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <rect x="4" y="10" width="16" height="10" rx="2"/>
+                                    <path stroke-linecap="round" d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                                    <path stroke-linecap="round" d="M12 14v2"/>
+                                </svg>
+                                <input id="password" name="password" type="password" autocomplete="current-password" required
+                                    class="block w-full rounded-xl border border-slate-200 bg-[#f8fbfd] py-3 pl-11 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-[#0097da] focus:bg-white focus:ring-4 focus:ring-[#0097da]/10"
+                                    placeholder="Masukkan password">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+                                <input type="checkbox" name="remember" value="1" class="size-4 rounded border-slate-300 text-[#0097da] focus:ring-[#0097da]">
+                                Ingat saya
+                            </label>
+                            <span class="text-xs text-slate-500">Lupa password? Hubungi administrator.</span>
+                        </div>
+                        <button type="submit" class="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#f18700] px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(241,135,0,0.65)] transition duration-200 hover:bg-[#c86f00] focus:outline-none focus:ring-4 focus:ring-[#f18700]/25">
+                            Sign in
+                            <svg aria-hidden="true" class="size-4 transition-transform duration-200 group-hover:translate-x-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
+                            </svg>
+                        </button>
+                    </form>
+
+                    <p class="mt-7 flex items-start gap-2.5 rounded-xl border border-sky-100 bg-[#f2f9fd] px-3.5 py-3 text-left text-xs leading-5 text-slate-600">
+                        <svg aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-[#0088c4]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 19 6v5.2c0 4.2-2.8 7.5-7 9.3-4.2-1.8-7-5.1-7-9.3V6l7-2.5Z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/>
+                        </svg>
+                        Portal dan hak akses ditentukan otomatis berdasarkan role akun Anda.
+                    </p>
+                </div>
             </div>
 
             <footer class="text-xs text-slate-400">Course Selection and Credit Transfer System</footer>
         </section>
 
-        <aside class="relative hidden min-h-screen items-center justify-center overflow-hidden bg-[#a98add] px-10 py-14 lg:flex">
-            <div aria-hidden="true" class="absolute -right-32 -top-32 size-[32rem] rounded-full border border-white/20"></div>
-            <div aria-hidden="true" class="absolute -bottom-48 -left-36 size-[32rem] rounded-full border border-white/20"></div>
-            <div class="relative z-10 w-full max-w-xl">
-                <svg viewBox="0 0 640 560" class="w-full" role="img" aria-labelledby="login-art-title">
-                    <title id="login-art-title">Ilustrasi rencana studi dan transfer kredit</title>
-                    <defs>
-                        <linearGradient id="screen" x1="0" x2="1" y1="0" y2="1">
-                            <stop offset="0" stop-color="#ffffff"/>
-                            <stop offset="1" stop-color="#f3edff"/>
-                        </linearGradient>
-                        <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-                            <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#56378e" flood-opacity=".22"/>
-                        </filter>
-                    </defs>
-
-                    <g fill="none" stroke="#7252a9" stroke-linecap="round" stroke-width="2" opacity=".55">
-                        <circle cx="102" cy="111" r="31"/>
-                        <path d="M71 111h62M102 80c-14 17-14 45 0 62M102 80c14 17 14 45 0 62"/>
-                        <path d="M168 92h34m-18-17v34M502 108h28m-14-14v28M117 379h34m-17-17v34"/>
-                        <circle cx="532" cy="204" r="20"/>
-                        <circle cx="480" cy="82" r="5"/>
-                        <circle cx="151" cy="246" r="5"/>
-                        <path d="M467 296c17-17 34 17 51 0s34 17 51 0"/>
-                        <path d="M81 306c14-14 28 14 42 0s28 14 42 0"/>
-                    </g>
-
-                    <g filter="url(#shadow)">
-                        <rect x="113" y="126" width="414" height="292" rx="22" fill="#382463"/>
-                        <rect x="128" y="141" width="384" height="262" rx="13" fill="url(#screen)"/>
-                        <circle cx="320" cy="132" r="3" fill="#bba5e8"/>
-                        <path d="M87 430h466l-33 29H120z" fill="#eee7ff"/>
-                        <path d="M228 459h184l16 17H212z" fill="#d8c8fb"/>
-                    </g>
-
-                    <rect x="157" y="168" width="146" height="14" rx="7" fill="#4a3476"/>
-                    <rect x="157" y="191" width="91" height="8" rx="4" fill="#c6b7e5"/>
-                    <rect x="157" y="221" width="326" height="48" rx="10" fill="#ffffff"/>
-                    <circle cx="181" cy="245" r="11" fill="#eee7ff"/>
-                    <path d="m176 245 4 4 7-8" fill="none" stroke="#7554b2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
-                    <rect x="203" y="237" width="105" height="7" rx="3.5" fill="#76618f"/>
-                    <rect x="203" y="250" width="65" height="5" rx="2.5" fill="#d8cfe6"/>
-                    <rect x="415" y="237" width="47" height="18" rx="9" fill="#e8ddff"/>
-                    <rect x="157" y="281" width="326" height="48" rx="10" fill="#ffffff"/>
-                    <circle cx="181" cy="305" r="11" fill="#eee7ff"/>
-                    <path d="m176 305 4 4 7-8" fill="none" stroke="#7554b2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
-                    <rect x="203" y="297" width="124" height="7" rx="3.5" fill="#76618f"/>
-                    <rect x="203" y="310" width="82" height="5" rx="2.5" fill="#d8cfe6"/>
-                    <rect x="415" y="297" width="47" height="18" rx="9" fill="#e8ddff"/>
-                    <rect x="157" y="341" width="326" height="42" rx="10" fill="#ffffff"/>
-                    <circle cx="181" cy="362" r="11" fill="#eee7ff"/>
-                    <path d="m176 362 4 4 7-8" fill="none" stroke="#7554b2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
-                    <rect x="203" y="354" width="96" height="7" rx="3.5" fill="#76618f"/>
-                    <rect x="203" y="367" width="71" height="5" rx="2.5" fill="#d8cfe6"/>
-                    <rect x="415" y="354" width="47" height="18" rx="9" fill="#e8ddff"/>
-
-                    <g filter="url(#shadow)">
-                        <rect x="76" y="363" width="116" height="82" rx="16" fill="#ffffff"/>
-                        <circle cx="111" cy="404" r="19" fill="#f1ebff"/>
-                        <path d="m102 404 6 6 13-14" fill="none" stroke="#6b49a2" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
-                        <rect x="140" y="395" width="36" height="6" rx="3" fill="#8064ae"/>
-                        <rect x="140" y="408" width="27" height="5" rx="2.5" fill="#d0c3e6"/>
-                    </g>
-
-                    <g transform="translate(431 86)" filter="url(#shadow)">
-                        <rect width="105" height="82" rx="18" fill="#fff"/>
-                        <path d="m26 34 26-13 27 13-27 13z" fill="#8b67c5"/>
-                        <path d="M38 40v13c8 7 24 7 32 0V40L52 47z" fill="#6a479f"/>
-                        <path d="M79 35v19" stroke="#6a479f" stroke-linecap="round" stroke-width="3"/>
-                        <circle cx="79" cy="58" r="4" fill="#6a479f"/>
-                    </g>
-                </svg>
-                <div class="mx-auto mt-5 max-w-md text-center text-violet-950">
-                    <h2 class="text-2xl font-bold">Your academic journey, in sync.</h2>
-                    <p class="mt-2 text-sm leading-6 text-violet-950/75">Kelola pilihan mata kuliah dan proses transfer kredit dalam satu portal.</p>
+        <aside class="login-visual-panel">
+            <div class="login-visual-grid" aria-hidden="true"></div>
+            <div class="login-hero-reveal relative z-10 w-full max-w-4xl">
+                <div class="login-hero-stage">
+                    <span class="login-hero-halo" aria-hidden="true"></span>
+                    <span class="login-hero-spotlight" aria-hidden="true"></span>
+                    <span class="login-hero-orbit" aria-hidden="true"></span>
+                    <img src="{{ asset('images/login-hero.png') }}" alt="Ilustrasi mahasiswa dan portal BINUS" class="login-hero-image relative z-10 mx-auto max-h-[min(72vh,46rem)] w-full object-contain">
+                    <span class="login-hero-shadow" aria-hidden="true"></span>
+                </div>
+                <div class="mx-auto mt-6 max-w-2xl text-center text-[#064c70]">
+                    <h2 class="login-copy__title text-2xl font-bold xl:text-3xl" data-typewriter-title aria-label="Your academic journey, in sync.">
+                        <span class="login-copy__measure" aria-hidden="true">Your academic journey, in sync.</span>
+                        <span class="login-copy__line" aria-hidden="true">
+                            <span data-typewriter-text data-text="Your academic journey, in sync.">Your academic journey, in sync.</span><span class="login-copy__cursor"></span>
+                        </span>
+                    </h2>
+                    <p class="login-copy__description mt-3 text-base leading-7 text-[#064c70]/75" data-typewriter-description>Kelola pilihan mata kuliah dan proses transfer kredit dalam satu portal.</p>
                 </div>
             </div>
         </aside>

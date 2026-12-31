@@ -5,15 +5,26 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\University;
+use App\Models\User;
+use App\Support\PresentationStudents;
 use App\Services\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class ParticipantImportController extends Controller
 {
+    public function index(Request $request): View
+    {
+        return view('participants.import', [
+            'isDeputy' => $request->user()->role === 'deputy_head',
+            'importPreview' => $request->session()->get('advisor_import_preview'),
+        ]);
+    }
+
     public function template(): Response
     {
         return response(
@@ -59,7 +70,7 @@ class ParticipantImportController extends Controller
 
         $request->session()->put('advisor_import_preview', $rows);
 
-        return redirect()->route($this->dashboardRoute($request))
+        return redirect()->route('participants.import')
             ->with('status', 'Preview import berhasil dibuat. Periksa baris sebelum mengonfirmasi.');
     }
 
@@ -93,8 +104,18 @@ class ParticipantImportController extends Controller
                     ]);
                 }
 
+                $presentationUserId = null;
+                if (app()->environment('local', 'testing') && config('app.presentation_demo', false)) {
+                    $record = PresentationStudents::forImportedNim($row['nim'], $row['csa_period'], $row['name'], $university->name);
+                    if ($record) {
+                        $demoUser = User::where('email', $record['email'])->where('role', 'student')->first();
+                        if ($demoUser && ! Student::where('user_id', $demoUser->id)->exists()) {
+                            $presentationUserId = $demoUser->id;
+                        }
+                    }
+                }
                 $student = Student::create([
-                    'user_id' => null,
+                    'user_id' => $presentationUserId,
                     'university_id' => $university->id,
                     'nim' => $row['nim'],
                     'name' => $row['name'],
@@ -116,15 +137,8 @@ class ParticipantImportController extends Controller
 
         $request->session()->forget('advisor_import_preview');
 
-        return redirect()->route($this->dashboardRoute($request))
+        return redirect()->route('participants.import')
             ->with('status', "{$created} peserta berhasil diimport.");
-    }
-
-    private function dashboardRoute(Request $request): string
-    {
-        return $request->user()->role === 'deputy_head'
-            ? 'dashboard.deputy-head'
-            : 'dashboard.student-advisor';
     }
 
     private function normalizeRows(array $rows): array

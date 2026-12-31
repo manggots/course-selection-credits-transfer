@@ -7,6 +7,7 @@ use App\Models\GradeTransferRule;
 use App\Models\Student;
 use App\Models\University;
 use App\Models\UniversityRule;
+use App\Services\WorkflowCorrectionManager;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,9 +113,19 @@ class UniversityRulesController extends Controller
                 ->filter(function (Student $student) use ($effectiveFrom): bool {
                     $periodStart = $student->csaPeriodStartDate();
 
-                    return $periodStart === null || $periodStart->greaterThanOrEqualTo($effectiveFrom);
+                    return $periodStart !== null && $periodStart->greaterThanOrEqualTo($effectiveFrom);
                 })
                 ->pluck('id')
+                ->all();
+            $conversionConfirmedStudentIds = DB::table('transcripts')
+                ->whereIn('student_id', $affectedStudentIds)
+                ->whereNotNull('conversion_confirmed_at')
+                ->pluck('student_id')
+                ->all();
+            $generatedFtnStudentIds = DB::table('ftns')
+                ->whereIn('student_id', $affectedStudentIds)
+                ->where('status', 'generated')
+                ->pluck('student_id')
                 ->all();
             $university->rules()->where('is_current', true)->update(['is_current' => false]);
             $previous?->update([
@@ -138,15 +149,37 @@ class UniversityRulesController extends Controller
 
             $this->replaceGrades($rule, $grades);
             if ($gradeRulesChanged && $affectedStudentIds !== []) {
-                DB::table('course_mappings')
+                DB::table('transcripts')
                     ->whereIn('student_id', $affectedStudentIds)
                     ->update([
-                        'confirmed_by' => null,
-                        'confirmed_at' => null,
+                        'conversion_confirmed_by' => null,
+                        'conversion_confirmed_at' => null,
+                        'conversion_university_rule_id' => null,
                         'updated_at' => now(),
                     ]);
             }
             $this->invalidateFtns($affectedStudentIds, 'Aturan universitas diperbarui.');
+
+            if ($gradeRulesChanged) {
+                $correctionStudentIds = array_values(array_unique(array_merge(
+                    $conversionConfirmedStudentIds,
+                    $generatedFtnStudentIds,
+                )));
+                $corrections = app(WorkflowCorrectionManager::class);
+                $university->students()
+                    ->whereIn('id', $correctionStudentIds)
+                    ->with('transcript')
+                    ->get()->each(function (Student $student) use ($corrections, $request, $rule): void {
+                        $corrections->openSystem(
+                            $student,
+                            6,
+                            'GTS versi yang berlaku untuk periode CSA berubah; konversi perlu ditinjau ulang.',
+                            (int) $request->user()->id,
+                            ['university_rule_id' => $rule->id],
+                        );
+                    });
+            }
+
             $this->logChange($request, $university, 'university_rule.updated', [
                 'version' => $version,
                 'valid_from' => $effectiveFrom->toDateString(),
@@ -183,7 +216,7 @@ class UniversityRulesController extends Controller
                 continue;
             }
 
-            if (! preg_match('/^([A-Za-z0-9+.-]{1,10})\s*=\s*(A|AB|B|BC|C|D|E)$/i', $line, $matches)) {
+            if (! preg_match('/^([A-Za-z0-9+.-]{1,10})\s*=\s*(A|AB|B|BC|C|D|E|F)$/i', $line, $matches)) {
                 throw ValidationException::withMessages([
                     'grade_rules' => 'Setiap baris GTS harus berformat nilai_asal=nilai_BINUS, contohnya B+=AB.',
                 ]);

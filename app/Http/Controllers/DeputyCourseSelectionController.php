@@ -36,6 +36,7 @@ class DeputyCourseSelectionController extends Controller
             'pendingSubmissions' => CourseSubmission::query()
                 ->where('status', 'pending')
                 ->where('is_active', true)
+                ->whereHas('student', fn ($query) => $query->where('status', 'active'))
                 ->with('student.university')
                 ->orderBy('submitted_at')
                 ->get(),

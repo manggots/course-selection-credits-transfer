@@ -1,25 +1,18 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Course History | {{ $roleLabel }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900">
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-sky-700">{{ $roleLabel }}</p>
-                <h1 class="mt-1 text-xl font-extrabold">Course History &amp; Transcripts</h1>
-            </div>
-            <a href="{{ route($backRoute) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-50">&larr; Dashboard</a>
-        </div>
-        @include('components.portal-navigation')
-    </header>
+@extends($isDeputy ? 'layouts.deputy' : 'layouts.portal')
 
+@section('title', 'Course History | '.$roleLabel)
+@section('header-action')
+    <a href="{{ route($backRoute) }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-50">&larr; Dashboard</a>
+@endsection
+
+@section('content')
     <main class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <x-page-heading
+            title="Course History & Transcripts"
+            :description="$isDeputy
+                ? 'Tinjau riwayat mata kuliah dan konversi nilai dari transkrip terkonfirmasi.'
+                : 'Lihat riwayat mata kuliah dan hasil konversi nilai dari transkrip terkonfirmasi.'"
+        />
         <p class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900">
             Staff view: participant identity, original grades, and conversions are visible for academic review.
         </p>
@@ -57,7 +50,14 @@
                 <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Course, student, NIM">
             </div>
             <div class="flex gap-2 sm:col-span-2 lg:col-span-4">
-                <button type="submit" class="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">Apply filters</button>
+                <button
+                    type="submit"
+                    @class([
+                        'rounded-lg px-4 py-2 text-sm font-semibold text-white',
+                        'bg-brand-700 hover:bg-brand-800' => $isDeputy,
+                        'bg-sky-700 hover:bg-sky-800' => ! $isDeputy,
+                    ])
+                >Apply filters</button>
                 <a href="{{ route('staff.course-history') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Clear</a>
             </div>
         </form>
@@ -74,6 +74,7 @@
                             <th class="px-4 py-3">Course</th>
                             <th class="px-4 py-3 text-center">Credits</th>
                             <th class="px-4 py-3">Category</th>
+                            <th class="px-4 py-3">Additional</th>
                             <th class="px-4 py-3 text-center">Original grade</th>
                             <th class="px-4 py-3 text-center">Converted (GTS)</th>
                         </tr>
@@ -90,25 +91,26 @@
                             <tr>
                                 <td class="px-4 py-3">
                                     <p class="font-semibold">{{ $participant->name }}</p>
-                                    <p class="font-mono text-[11px] text-slate-500">{{ $participant->nim }}</p>
+                                    <p class="tabular-nums text-[11px] text-slate-500">{{ $participant->nim }}</p>
                                 </td>
                                 <td class="px-4 py-3">{{ $participant->university->name }}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-slate-500">{{ $participant->csa_period }}</td>
-                                <td class="px-4 py-3 font-mono text-xs">{{ $course->course_code }}</td>
+                                <td class="px-4 py-3 tabular-nums text-xs">{{ $course->course_code }}</td>
                                 <td class="px-4 py-3 font-medium">{{ $course->course_name }}</td>
                                 <td class="px-4 py-3 text-center">{{ $course->credits }}</td>
                                 <td class="px-4 py-3">{{ $course->category === 'cs' ? 'CS' : 'Non-CS' }}</td>
-                                <td class="px-4 py-3 text-center"><span class="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold">{{ $course->original_grade }}</span></td>
+                                <td class="px-4 py-3">{{ $course->is_additional ? 'Additional Course' : '—' }}</td>
+                                <td class="px-4 py-3 text-center"><span class="rounded-full bg-slate-100 px-2.5 py-1 tabular-nums text-xs font-semibold">{{ $course->original_grade }}</span></td>
                                 <td class="px-4 py-3 text-center">
                                     @if ($convertedGrade)
-                                        <span class="rounded-full bg-violet-50 px-2.5 py-1 font-mono text-xs font-semibold text-violet-800">{{ $convertedGrade }}</span>
+                                        <span class="rounded-full bg-brand-50 px-2.5 py-1 tabular-nums text-xs font-semibold text-brand-ink">{{ $convertedGrade }}</span>
                                     @else
                                         <span class="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">Not in GTS</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">No transcript records match the current filters.</td></tr>
+                            <tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">No transcript records match the current filters.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -116,5 +118,4 @@
             <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">{{ $history->count() }} transcript records</p>
         </section>
     </main>
-</body>
-</html>
+@endsection

@@ -43,6 +43,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:student')
         ->name('dashboard.student');
 
+    Route::get('/student/course-selection', [StudentPortalController::class, 'courseSelection'])
+        ->middleware('role:student')
+        ->name('student.course-selection');
+
+    Route::get('/student/course-history', [StudentPortalController::class, 'courseHistory'])
+        ->middleware('role:student')
+        ->name('student.course-history');
+
     Route::post('/student/courses', [StudentPortalController::class, 'storeCourse'])
         ->middleware('role:student')
         ->name('student.courses.store');
@@ -62,6 +70,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/student-advisor/dashboard', [StudentAdvisorPortalController::class, 'index'])
         ->middleware('role:student_advisor')
         ->name('dashboard.student-advisor');
+
+    Route::get('/student-advisor/participants', [StudentAdvisorPortalController::class, 'participants'])
+        ->middleware('role:student_advisor')
+        ->name('student-advisor.participants.index');
+
+    Route::get('/participants/import', [ParticipantImportController::class, 'index'])
+        ->middleware('role:student_advisor,deputy_head')
+        ->name('participants.import');
 
     Route::get('/student-advisor/import-template', [ParticipantImportController::class, 'template'])
         ->middleware('role:student_advisor,deputy_head')
@@ -96,6 +112,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:deputy_head')
         ->name('deputy.transfers.show');
 
+    Route::post('/deputy-head/students/{student}/reopen-correction', [TransferWorkflowController::class, 'reopenCorrection'])
+        ->middleware('role:deputy_head')
+        ->name('deputy.journey.reopen-correction');
+
     Route::post('/deputy-head/transfers/{student}/transcript', [TransferWorkflowController::class, 'uploadTranscript'])
         ->middleware('role:deputy_head')
         ->name('deputy.transfers.transcript');
@@ -107,6 +127,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/deputy-head/transfers/{student}/courses/{course}/review', [TransferWorkflowController::class, 'reviewCourse'])
         ->middleware('role:deputy_head')
         ->name('deputy.transfers.review-course');
+
+    Route::post('/deputy-head/transfers/{student}/additional-review', [TransferWorkflowController::class, 'confirmAdditionalReview'])
+        ->middleware('role:deputy_head')
+        ->name('deputy.transfers.confirm-additional-review');
+
+    Route::post('/deputy-head/transfers/{student}/courses/{course}/eligibility', [TransferWorkflowController::class, 'setTransferEligibility'])
+        ->middleware('role:deputy_head')
+        ->name('deputy.transfers.eligibility');
+
+    Route::post('/deputy-head/transfers/{student}/courses/{course}/resolve-duplicate', [TransferWorkflowController::class, 'resolveDuplicate'])
+        ->middleware('role:deputy_head')
+        ->name('deputy.transfers.resolve-duplicate');
 
     Route::post('/deputy-head/transfers/{student}/courses/{course}/additional', [TransferWorkflowController::class, 'toggleAdditional'])
         ->middleware('role:deputy_head')
@@ -128,13 +160,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:deputy_head')
         ->name('deputy.transfers.mapping-remove');
 
-    Route::post('/deputy-head/transfers/{student}/mapping-reset', [TransferWorkflowController::class, 'resetMapping'])
-        ->middleware('role:deputy_head')
-        ->name('deputy.transfers.mapping-reset');
-
     Route::post('/deputy-head/transfers/{student}/confirm-mapping', [TransferWorkflowController::class, 'confirmMapping'])
         ->middleware('role:deputy_head')
         ->name('deputy.transfers.confirm-mapping');
+
+    Route::post('/deputy-head/transfers/{student}/confirm-conversion', [TransferWorkflowController::class, 'confirmConversion'])
+        ->middleware('role:deputy_head')
+        ->name('deputy.transfers.confirm-conversion');
 
     Route::post('/deputy-head/transfers/{student}/generate-ftn', [TransferWorkflowController::class, 'generateFtn'])
         ->middleware('role:deputy_head')

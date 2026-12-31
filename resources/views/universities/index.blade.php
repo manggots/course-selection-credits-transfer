@@ -1,30 +1,20 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Universities &amp; Rules | Course Transfer</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900">
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-violet-700">Course Transfer</p>
-                <h1 class="mt-1 text-xl font-extrabold">Universities &amp; Academic Rules</h1>
-            </div>
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Keluar</button></form>
-        </div>
-        @include('components.portal-navigation')
-    </header>
+@extends($isDeputy ? 'layouts.deputy' : 'layouts.portal')
 
+@section('title', 'Universities & Rules | Course Transfer')
+
+@section('content')
     <main class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        @php
+            $universitiesDescription = $isDeputy
+                ? 'Kelola aturan minimum kredit dan konversi nilai universitas berdasarkan versi yang berlaku.'
+                : 'Lihat informasi universitas, minimum kredit, dan aturan konversi nilai yang tersedia.';
+        @endphp
+        <x-page-heading title="Universities & Academic Rules" :description="$universitiesDescription" />
         @if (session('status'))<div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{{ session('status') }}</div>@endif
         @if ($errors->any())<div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{{ $errors->first() }}</div>@endif
 
         @if ($isDeputy)
-            <details class="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm" @if ($errors->any()) open @endif>
+            <details class="rounded-2xl border border-brand-200 bg-white p-5 shadow-sm" @if ($errors->any()) open @endif>
                 <summary class="cursor-pointer font-bold">Add University &amp; Rules</summary>
                 <form method="POST" action="{{ route('universities.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
                     @csrf
@@ -34,9 +24,9 @@
                     <label class="text-xs font-semibold">Minimum credits<input required type="number" min="1" step="0.01" name="minimum_credits" value="{{ old('minimum_credits') }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
                     <label class="text-xs font-semibold">Credit unit<input required name="credit_unit" value="{{ old('credit_unit') }}" placeholder="e.g. RSU credits" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
                     <label class="text-xs font-semibold">Effective from<input required type="date" name="valid_from" value="{{ old('valid_from', now()->toDateString()) }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
-                    <label class="text-xs font-semibold sm:col-span-2">GTS rules (one source=BINUS grade per line)<textarea required name="grade_rules" rows="5" placeholder="A=A&#10;B+=AB&#10;B=B" class="mt-1 w-full rounded-lg border px-3 py-2 font-mono text-sm">{{ old('grade_rules') }}</textarea></label>
+                    <label class="text-xs font-semibold sm:col-span-2">GTS rules (one source=BINUS grade per line)<textarea required name="grade_rules" rows="5" placeholder="A=A&#10;B+=AB&#10;B=B" class="mt-1 w-full rounded-lg border px-3 py-2 tabular-nums text-sm">{{ old('grade_rules') }}</textarea></label>
                     <label class="text-xs font-semibold sm:col-span-2">Notes<textarea name="notes" rows="2" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">{{ old('notes') }}</textarea></label>
-                    <button class="w-fit rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white">Save University &amp; GTS</button>
+                    <button class="w-fit rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white">Save University &amp; GTS</button>
                 </form>
             </details>
         @endif
@@ -61,7 +51,7 @@
                     @if ($currentRule)
                         <div class="mt-4 flex flex-wrap gap-2">
                             @foreach ($currentRule->gradeTransferRules as $grade)
-                                <span class="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs">{{ $grade->source_grade }} → {{ $grade->binus_grade }}</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-1 tabular-nums text-xs">{{ $grade->source_grade }} → {{ $grade->binus_grade }}</span>
                             @endforeach
                         </div>
                         <p class="mt-3 text-xs text-slate-500">{{ $currentRule->credit_unit }} · effective {{ $currentRule->valid_from->format('d M Y') }}</p>
@@ -84,7 +74,7 @@
                                     </p>
                                     <div class="mt-1 flex flex-wrap gap-1">
                                         @foreach ($rule->gradeTransferRules as $grade)
-                                            <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{{ $grade->source_grade }} → {{ $grade->binus_grade }}</span>
+                                            <span class="rounded bg-slate-100 px-1.5 py-0.5 tabular-nums">{{ $grade->source_grade }} → {{ $grade->binus_grade }}</span>
                                         @endforeach
                                     </div>
                                     @if ($rule->notes)<p class="mt-1">{{ $rule->notes }}</p>@endif
@@ -94,7 +84,7 @@
                     </details>
                     @if ($isDeputy)
                         <details class="mt-4 border-t pt-3">
-                            <summary class="cursor-pointer text-xs font-semibold text-violet-700">Edit rules (creates a new version)</summary>
+                            <summary class="cursor-pointer text-xs font-semibold text-brand-ink">Edit rules (creates a new version)</summary>
                             <form method="POST" action="{{ route('universities.update', $university) }}" class="mt-3 grid gap-3 sm:grid-cols-2">
                                 @csrf @method('PUT')
                                 <label class="text-xs font-semibold">Name<input required name="name" value="{{ $university->name }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
@@ -102,9 +92,9 @@
                                 <label class="text-xs font-semibold">Minimum credits<input required type="number" min="1" step="0.01" name="minimum_credits" value="{{ $latestRule?->minimum_credits }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
                                 <label class="text-xs font-semibold">Credit unit<input required name="credit_unit" value="{{ $latestRule?->credit_unit }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
                                 <label class="text-xs font-semibold">Effective from<input required type="date" name="valid_from" value="{{ old('valid_from', $university->next_valid_from) }}" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></label>
-                                <label class="text-xs font-semibold sm:col-span-2">GTS rules<textarea required name="grade_rules" rows="5" class="mt-1 w-full rounded-lg border px-3 py-2 font-mono text-sm">@foreach ($latestRule?->gradeTransferRules ?? [] as $grade){{ $grade->source_grade }}={{ $grade->binus_grade }}{{ "\n" }}@endforeach</textarea></label>
+                                <label class="text-xs font-semibold sm:col-span-2">GTS rules<textarea required name="grade_rules" rows="5" class="mt-1 w-full rounded-lg border px-3 py-2 tabular-nums text-sm">@foreach ($latestRule?->gradeTransferRules ?? [] as $grade){{ $grade->source_grade }}={{ $grade->binus_grade }}{{ "\n" }}@endforeach</textarea></label>
                                 <label class="text-xs font-semibold sm:col-span-2">Notes<textarea name="notes" rows="2" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm">{{ $latestRule?->notes }}</textarea></label>
-                                <button class="w-fit rounded-lg border border-violet-300 px-4 py-2 text-sm font-semibold text-violet-800">Save new version</button>
+                                <button class="w-fit rounded-lg border border-brand-300 px-4 py-2 text-sm font-semibold text-brand-ink">Save new version</button>
                             </form>
                         </details>
                     @endif
@@ -114,5 +104,4 @@
             @endforelse
         </section>
     </main>
-</body>
-</html>
+@endsection

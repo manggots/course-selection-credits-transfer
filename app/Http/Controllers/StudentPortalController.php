@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\CourseSubmission;
 use App\Models\Student;
 use App\Models\TranscriptCourse;
-use App\Models\University;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +15,21 @@ use Illuminate\View\View;
 class StudentPortalController extends Controller
 {
     public function index(Request $request): View
+    {
+        return $this->portalPage($request, 'dashboard');
+    }
+
+    public function courseSelection(Request $request): View
+    {
+        return $this->portalPage($request, 'course-selection');
+    }
+
+    public function courseHistory(Request $request): View
+    {
+        return $this->portalPage($request, 'course-history');
+    }
+
+    private function portalPage(Request $request, string $activePage): View
     {
         $student = $this->studentFor($request);
         $student->load('university.rules.gradeTransferRules');
@@ -31,32 +45,35 @@ class StudentPortalController extends Controller
         $activePlan = $submissions->filter(
             fn (CourseSubmission $submission): bool => $submission->is_active && $submission->status !== 'rejected',
         );
+        $activeCourseCount = $activePlan
+            ->pluck('course_code')
+            ->map(fn (string $courseCode): string => mb_strtoupper(trim($courseCode)))
+            ->filter()
+            ->unique()
+            ->count();
+        $currentSubmissionByCourse = $submissions
+            ->where('is_active', true)
+            ->unique(fn (CourseSubmission $submission): string => mb_strtoupper(trim($submission->course_code)));
         $plannedCredits = (float) $activePlan->sum('credits');
         $csCredits = (float) $activePlan->where('category', 'cs')->sum('credits');
         $csPercentage = $plannedCredits > 0 ? round($csCredits / $plannedCredits * 100, 2) : 0;
         $minimumCredits = (float) ($studentRule?->minimum_credits ?? 0);
 
-        $history = TranscriptCourse::query()
-            ->select(['id', 'transcript_id', 'course_code', 'course_name', 'credits', 'category'])
-            ->whereHas('transcript', fn ($query) => $query->whereNotNull('confirmed_at'))
-            ->whereHas('transcript.student', fn ($query) => $query->where('university_id', $student->university_id))
-            ->with(['transcript.student:id,csa_period,university_id'])
-            ->orderBy('course_code')
-            ->get();
-
-        $universities = University::query()
-            ->with('rules.gradeTransferRules')
-            ->orderBy('name')
-            ->get();
-        foreach ($universities as $university) {
-            $university->setRelation(
-                'currentRule',
-                $periodStart ? $university->ruleForDate($periodStart->toDateString()) : null,
-            );
-        }
-
         $prefill = null;
         $prefillCode = mb_strtoupper(trim((string) $request->query('prefill_code', '')));
+        $history = collect();
+
+        if ($activePage === 'course-history' || ($activePage === 'course-selection' && $prefillCode !== '')) {
+            $history = TranscriptCourse::query()
+                ->select(['id', 'transcript_id', 'course_code', 'course_name', 'credits', 'category', 'is_additional', 'duplicate_status'])
+                ->whereHas('transcript', fn ($query) => $query->whereNotNull('confirmed_at'))
+                ->where('is_current', true)
+                ->whereHas('transcript.student', fn ($query) => $query->where('university_id', $student->university_id))
+                ->where('duplicate_status', '!=', 'excluded')
+                ->with(['transcript.student:id,csa_period,university_id'])
+                ->orderBy('course_code')
+                ->get();
+        }
 
         if ($prefillCode !== '') {
             $reference = $history->first(
@@ -82,9 +99,16 @@ class StudentPortalController extends Controller
             'minimumCredits' => $minimumCredits,
             'csaPeriodValid' => $periodStart !== null,
             'pendingCount' => $submissions->where('is_active', true)->where('status', 'pending')->count(),
+            'approvedCount' => $activePlan->where('status', 'approved')->count(),
+            'rejectedCount' => $currentSubmissionByCourse->where('status', 'rejected')->count(),
+            'rejectedActionableCount' => $student->status === 'active'
+                ? $currentSubmissionByCourse->where('status', 'rejected')->count()
+                : 0,
+            'activeCourseCount' => $activeCourseCount,
+            'missingActiveCourseCount' => max(0, 4 - $activeCourseCount),
             'history' => $history,
-            'universities' => $universities,
             'prefill' => $prefill,
+            'activePage' => $activePage,
         ]);
     }
 
@@ -125,29 +149,32 @@ class StudentPortalController extends Controller
 
         $courseCode = mb_strtoupper(trim($validated['course_code']));
 
-        $alreadyActive = $this->hasActiveCourse($student, $courseCode);
+        DB::transaction(function () use ($student, $request, $courseCode, $validated, $schedule): void {
+            $lockedStudent = Student::query()->lockForUpdate()->findOrFail($student->id);
+            abort_unless($lockedStudent->status === 'active', 403, 'Only active students can submit courses.');
 
-        if ($alreadyActive) {
-            return back()
-                ->withErrors(['course_code' => 'This course is already in your active plan.'])
-                ->withInput();
-        }
+            if ($this->hasActiveCourse($lockedStudent, $courseCode)) {
+                throw ValidationException::withMessages([
+                    'course_code' => 'This course is already in your active plan.',
+                ]);
+            }
 
-        $student->courseSubmissions()->create([
-            'submitted_by' => $request->user()->id,
-            'course_code' => $courseCode,
-            'course_name' => $validated['course_name'],
-            'credits' => $validated['credits'],
-            'category' => $validated['category'],
-            'schedule' => $schedule,
-            'description' => $validated['description'] ?? null,
-            'status' => 'pending',
-            'is_active' => true,
-            'submitted_at' => now(),
-        ]);
+            $lockedStudent->courseSubmissions()->create([
+                'submitted_by' => $request->user()->id,
+                'course_code' => $courseCode,
+                'course_name' => $validated['course_name'],
+                'credits' => $validated['credits'],
+                'category' => $validated['category'],
+                'schedule' => $schedule,
+                'description' => $validated['description'] ?? null,
+                'status' => 'pending',
+                'is_active' => true,
+                'submitted_at' => now(),
+            ]);
+        });
 
         return redirect()
-            ->route('dashboard.student')
+            ->route('student.course-selection')
             ->with('status', 'Course submitted for Deputy Head review.');
     }
 
@@ -155,6 +182,7 @@ class StudentPortalController extends Controller
     {
         $student = $this->studentFor($request);
         abort_unless($submission->student_id === $student->id, 404);
+        abort_unless($student->status === 'active', 403, 'Course changes are closed after CSA is completed.');
         abort_unless($submission->status === 'pending' && $submission->is_active, 403);
 
         DB::transaction(function () use ($request, $student, $submission): void {
@@ -171,7 +199,7 @@ class StudentPortalController extends Controller
         });
 
         return redirect()
-            ->route('dashboard.student')
+            ->route('student.course-selection')
             ->with('status', 'Pending course submission withdrawn.');
     }
 
@@ -179,6 +207,7 @@ class StudentPortalController extends Controller
     {
         $student = $this->studentFor($request);
         abort_unless($submission->student_id === $student->id, 404);
+        abort_unless($student->status === 'active', 403, 'Course changes are closed after CSA is completed.');
         abort_unless($submission->status === 'approved' && $submission->is_active, 409);
 
         DB::transaction(function () use ($request, $submission): void {
@@ -199,7 +228,7 @@ class StudentPortalController extends Controller
         });
 
         return redirect()
-            ->route('dashboard.student')
+            ->route('student.course-selection')
             ->with('status', 'Course dropped; approval remains in history.');
     }
 
@@ -207,11 +236,12 @@ class StudentPortalController extends Controller
     {
         $student = $this->studentFor($request);
         abort_unless($submission->student_id === $student->id, 404);
+        abort_unless($student->status === 'active', 403, 'Course changes are closed after CSA is completed.');
         abort_unless($submission->status === 'approved' && ! $submission->is_active, 409);
 
         if ($this->hasActiveCourse($student, $submission->course_code, $submission->id)) {
             return redirect()
-                ->route('dashboard.student')
+                ->route('student.course-selection')
                 ->withErrors(['course_code' => 'This course is already in your active plan.']);
         }
 
@@ -233,7 +263,7 @@ class StudentPortalController extends Controller
         });
 
         return redirect()
-            ->route('dashboard.student')
+            ->route('student.course-selection')
             ->with('status', 'Course restored to the active plan.');
     }
 
@@ -250,6 +280,7 @@ class StudentPortalController extends Controller
     {
         $query = $student->courseSubmissions()
             ->where('is_active', true)
+            ->whereIn('status', ['pending', 'approved'])
             ->whereRaw('UPPER(course_code) = ?', [mb_strtoupper(trim($courseCode))]);
 
         if ($exceptSubmissionId !== null) {
